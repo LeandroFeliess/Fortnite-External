@@ -1,0 +1,65 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "🚀 Open Visual Studio Project",
+            "type": "shell",
+            "command": "start",
+            "args": [
+                "\"${workspaceFolder}\\Fortnite Spoofer\\hwid_spoofer.vcxproj\""
+            ],
+            "windows": {
+                "command": "cmd",
+                "args": [
+                    "/c",
+                    "start",
+                    "\"\"",
+                    "\"${workspaceFolder}\\Fortnite Spoofer\\hwid_spoofer.vcxproj\""
+                ]
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "📦 Build Driver (Visual Studio)",
+            "type": "shell",
+            "command": "echo",
+            "args": [
+                "Open Visual Studio and press F7 to build!"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "⚙️ Install Driver (Automatisch)",
+            "type": "shell",
+            "command": "${workspaceFolder}\\DOE_ALLES_AUTOMATISCH.bat",
+            "windows": {
+                "command": "${workspaceFolder}\\DOE_ALLES_AUTOMATISCH.bat"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "🔍 Find Driver Path",
+            "type": "shell",
+            "command": "${workspaceFolder}\\Fortnite Spoofer\\find_driver_path.bat",
+            "windows": {
+                "command": "${workspaceFolder}\\Fortnite Spoofer\\find_driver_path.bat"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always"
+            }
+        }
+    ]
+}
+

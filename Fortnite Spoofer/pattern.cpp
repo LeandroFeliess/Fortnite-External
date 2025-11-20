@@ -1,6 +1,6 @@
 #include "pattern.hpp"
 #include <vector>
-#include <string>s
+#include <string>
 
 void apply_hook()
 {

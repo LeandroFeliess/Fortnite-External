@@ -1,7 +1,7 @@
 #pragma once
 #include "exported.hpp"
 #include <cstdint>
-#include <string>s
+#include <string>
 
 namespace memory
 {

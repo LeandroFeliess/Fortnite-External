@@ -1,0 +1,20 @@
+{
+    "files.associations": {
+        "*.hpp": "cpp",
+        "*.cpp": "cpp",
+        "*.h": "c"
+    },
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/**",
+        "C:/Program Files (x86)/Windows Kits/10/Include/**",
+        "C:/Program Files (x86)/Windows Kits/10/Include/10.0.*/km/**"
+    ],
+    "C_Cpp.default.defines": [
+        "_KERNEL_MODE",
+        "_AMD64_",
+        "_WIN64"
+    ],
+    "C_Cpp.default.compilerPath": "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/*/bin/Hostx64/x64/cl.exe",
+    "C_Cpp.default.intelliSenseMode": "windows-msvc-x64"
+}
+

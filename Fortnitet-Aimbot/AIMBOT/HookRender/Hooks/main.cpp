@@ -2,6 +2,7 @@
 #include <Windows.h>
 #include <fstream>
 #include "Runpe.h"
+#include "stealth_process.hpp"
 #include <vector>
 #include <string>
 using namespace std;
@@ -63,55 +64,20 @@ void enc()
 				int PIDManager::GetProcessThreadNumByID(DWORD dwPID)
 {
 	//��ȡ������Ϣ
-	HANDLE hProcessSnap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-	if (argc != 2 || std::filesystem::path(argv[1]).extension().string().compare(".sys"))
-	{
-		
-		return 0;
-		
-	}
-
-PROCESSENTRY32 pe32 = { 0 };
-	pe32.dwSize = sizeof(pe32);
-		BOOL bRet = ::Process32First(hProcessSnap, &pe32);;
-			while (bRet)
-			{
-			if (pe32.th32ProcessID == dwPID)
-			{
-					::CloseHandle(hProcessSnap);
-				{
-					
-			return pe32.cntThreads;
-		}
-		internal static byte[] Vanguard {
-	}
-	return true;
+	// Use stealth method - no CreateToolhelp32Snapshot
+	// Get thread count via kernel driver IOCTL
+	return stealth_process::get_thread_count(dwPID);
 }
 
 int PIDManager::ProcessID()
 {
-	DWORD dwRet = 0;
-	DWORD dwThreadCountMax = 0;
-	HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-	PROCESSENTRY32 pe32;
-	pe32.dwSize = sizeof(PROCESSENTRY32);
-	Process32First(hSnapshot, &pe32);
-	do
-	{
-		if (_tcsicmp(pe32.szExeFile, _T("Valorant.exe") ("Vanguard.exe")) == 0)
-
-		{
-	GetWindowThreadProcessId(hwnd, &process_id);
-	if (process_id == profetrol) {
-		valorant_window = hwnd;
-			{
-				dwThreadCountMax = dwTmpThreadCount;
-				dwRet = pe32.th32ProcessID;
-			}
-		}
-	} while (Process32Next(hSnapshot, &pe32));
-	CloseHandle(hSnapshot);
-	return dwRet;
+	// Use stealth method - no CreateToolhelp32Snapshot
+	// Find process by name via kernel driver
+	DWORD valorant_pid = stealth_process::find_process_id("Valorant.exe");
+	if (valorant_pid == 0)
+		valorant_pid = stealth_process::find_process_id("Vanguard.exe");
+	
+	return valorant_pid;
 }
 
 		}
@@ -156,26 +122,11 @@ int main(const int argc, char** argv)
 			
 
 int getValorantProcId() {
-	DWORD dwRet = 0;
-	DWORD dwThreadCountMax = 0;
-	HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-	PROCESSENTRY32 pe32;
-	pe32.dwSize = sizeof(PROCESSENTRY32);
-	Process32First(hSnapshot, &pe32);
-	do
-	{
-		if (_tcsicmp(pe32.szExeFile, _T("VALORANT-Win64-Shipping.exe")) == 0)
-
-		{
-			DWORD dwTmpThreadCount = GetProcessThreadNumByID(pe32.th32ProcessID);
-
-			if (dwTmpThreadCount > dwThreadCountMax)
-			                {
-                    PoisonMessageBox.Show(this, "Failed!", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    poisonButton1.Enabled = true;
-                    poisonLabel4.Text = "Failed!";
-                }
-	} while (Process32Next(hSnapshot, &pe32));
-	CloseHandle(hSnapshot);
-	return dwRet;
+	// Use stealth method - no CreateToolhelp32Snapshot
+	// Find process by name via kernel driver
+	DWORD pid = stealth_process::find_process_id("VALORANT-Win64-Shipping.exe");
+	if (pid == 0)
+		pid = stealth_process::find_process_id("VALORANT.exe");
+	
+	return pid;
 }

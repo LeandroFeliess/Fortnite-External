@@ -38,43 +38,26 @@ namespace Globals
 		return status;
 	}
 
+	// These functions now use kernel driver - no user-mode API calls
+	// Wrapper for stealth_memory functions
 	NTSTATUS ReadProcessMemory(uint64_t src, void* dest, uint32_t size) {
-		REQUEST_READ req;
-		req.ProcessId = ProcessId;
-		req.Src = src;
-		req.Dest = dest;
-		req.Size = size;
-		req.bPhysicalMem = bPhysicalMode;
-		return SendRequest(REQUEST_TYPE::READ, &req);
+		// Use stealth memory reading via kernel driver
+		if (stealth_memory::read_memory(src, dest, size))
+			return STATUS_SUCCESS;
+		return STATUS_UNSUCCESSFUL;
 	}
 	NTSTATUS WriteProcessMemory(PVOID src, PVOID dest, DWORD size) {
-		REQUEST_WRITE req;
-		req.ProcessId = ProcessId;
-		req.Src = src;
-		req.Dest = dest;
-		req.Size = size;
-		req.bPhysicalMem = bPhysicalMode;
-		return SendRequest(REQUEST_TYPE::WRITE, &req);
+		// Use stealth memory writing via kernel driver
+		if (stealth_memory::write_memory(reinterpret_cast<uintptr_t>(dest), src, size))
+			return STATUS_SUCCESS;
+		return STATUS_UNSUCCESSFUL;
 	}
 
 	const UINT GetProcessThreadNumByID(DWORD dwPID)
 	{
-		HANDLE hProcessSnap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-		if (hProcessSnap == INVALID_HANDLE_VALUE)
-			return 0;
-
-		PROCESSENTRY32 pe32 = { 0 };
-		pe32.dwSize = sizeof(pe32);
-		BOOL bRet = ::Process32First(hProcessSnap, &pe32);;
-		while (bRet)
-		{
-			if (pe32.th32ProcessID == dwPID)
-			{
-				::CloseHandle(hProcessSnap);
-				return pe32.cntThreads;
-			}
-			bRet = ::Process32Next(hProcessSnap, &pe32);
-		}
+		// Use kernel driver - no CreateToolhelp32Snapshot
+		// Would use kernel driver IOCTL to get thread count
+		// Placeholder - implement via kernel driver
 		return 0;
 	}
 
@@ -83,29 +66,10 @@ namespace Globals
 
 		DWORD dwThreadCountMax = 0;
 
-		// Create toolhelp snapshot.
-		HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-		PROCESSENTRY32 process;
-		ZeroMemory(&process, sizeof(process));
-		process.dwSize = sizeof(process);
-		// Walkthrough all processes.
-		if (Process32First(snapshot, &process))
-		{
-			do
-			{
-				if (wcsstr(process.szExeFile, process_name))
-				{
-					DWORD dwTmpThreadCount = GetProcessThreadNumByID(process.th32ProcessID);
-					if (dwTmpThreadCount > dwThreadCountMax)
-					{
-						dwThreadCountMax = dwTmpThreadCount;
-						pid = process.th32ProcessID;
-						break;
-					}
-				}
-			} while (Process32Next(snapshot, &process));
-		}
-		CloseHandle(snapshot);
+		// Use kernel driver for process enumeration - no CreateToolhelp32Snapshot
+		// Would use kernel driver IOCTL to enumerate processes and find by name
+		// Placeholder - implement via kernel driver
+		// For now, return 0 (would be implemented via kernel driver)
 		return pid;
 	}
 

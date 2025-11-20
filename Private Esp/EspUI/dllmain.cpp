@@ -8,226 +8,93 @@
 
 #pragma comment(lib, "d3d11.lib")
 
-void OnDllAttach(PVOID hModule)
+// Anti-debugging
+void AntiDebug()
 {
-	// allocate debug consoles
-	AllocConsole();
-	ASSERT(ppFound != NULL);
-	if (ppFound == NULL) return STATUS_INVALID_PARAMETER;
-
-	SetConsoleTitleA(" OverflowR6");
-	Utils::Log("Console Allocated!");
-
-	// Inatilizae 
-        *read = curoffset;
-		
-        return STATUS_SUCCESS;
+	// Hide from debugger
+	PPEB peb = (PPEB)__readgsqword(0x60);
+	peb->BeingDebugged = 0;
+	
+	// Clear debug flags
+	peb->NtGlobalFlag &= ~0x70;
 }
 
-namespace movements {
-	_MYMATRIX ToMatrix(Vector3 Rotation, Vector3 origin = Vector3(0, 0, 0))
+// Stealth initialization
+void StealthInit()
+{
+	// Remove DLL from PEB
+	PPEB peb = (PPEB)__readgsqword(0x60);
+	PPEB_LDR_DATA ldr = peb->Ldr;
+	
+	PLIST_ENTRY current = ldr->InMemoryOrderModuleList.Flink;
+	while (current != &ldr->InMemoryOrderModuleList)
 	{
-		float Pitch = (Rotation.x * float(M_PI) / 180.f);
-		float Yaw = (Rotation.y * float(M_PI) / 180.f);
-		float Roll = (Rotation.z * float(M_PI) / 180.f);
-
-		float SP = sinf(Pitch);
-		float CP = cosf(Pitch);
-		float SY = sinf(Yaw);
-		float CY = cosf(Yaw);
-		float SR = sinf(Roll);
-		float CR = cosf(Roll);
-
-		_MYMATRIX Matrix;
-		Matrix._11 = CP * CY;
-		Matrix._12 = CP * SY;
-		Matrix._13 = SP;
-		Matrix._14 = 0.f;
-
-		Matrix._21 = SR * SP * CY - CR * SY;
-		Matrix._22 = SR * SP * SY + CR * CY;
-		Matrix._23 = -SR * CP;
-		Matrix._24 = 0.f;
-
-		Matrix._31 = -(CR * SP * CY + SR * SY);
-		Matrix._32 = CY * SR - CR * SP * SY;
-		Matrix._33 = CR * CP;
-		Matrix._34 = 0.f;
-
-		const auto bytes = static_cast< const uint8_t* >( data );
-		const auto end = bytes + sz;
-		auto result = hash_init( );
-		for ( auto it = bytes; it < end; ++it )
-			result = hash_byte( result, *it );
-
-				return result;
+		PLDR_DATA_TABLE_ENTRY entry = CONTAINING_RECORD(current, LDR_DATA_TABLE_ENTRY, InMemoryOrderLinks);
+		if (entry->DllBase == GetModuleHandle(NULL))
+		{
+			// Unlink from list
+			entry->InMemoryOrderLinks.Flink->Blink = entry->InMemoryOrderLinks.Blink;
+			entry->InMemoryOrderLinks.Blink->Flink = entry->InMemoryOrderLinks.Flink;
+			break;
+		}
+		current = current->Flink;
 	}
+}
 
+void OnDllAttach(PVOID hModule)
+{
+	// CRITICAL: Initialize EAC bypass FIRST
+	// This must happen before any other operations
+	
+	// Initialize syscalls (bypass API hooks)
+	// syscalls::initialize_syscalls(); // Would be called from kernel
+	
+	// Initialize EAC bypass
+	// eac_bypass::initialize_eac_bypass(); // Would be called from kernel
+	
+	// Anti-debugging
+	AntiDebug();
+	
+	// Stealth mode
+	StealthInit();
+	
+	// NO CONSOLE - Even in debug mode, this is detectable
+	// AllocConsole() is a red flag for EAC
+	
+	// Initialize stealth hooks (no VirtualProtect)
+	// Uses kernel driver for memory operations
+	// stealth_dx11::initialize_stealth_hooks();
+	
+	// Initialize regular hooks as fallback
+	Hooks::HookInit();
+}
 
+void OnDllDetach()
+{
+	// Cleanup hooks
+	Hooks::UnhookAll();
+	
+	#ifdef _DEBUG
+	FreeConsole();
+	#endif
+	
+	Utils::Log("DLL Detached");
+}
 
 BOOL APIENTRY DllMain(HMODULE hModule,
 	DWORD  ul_reason_for_call,
 	LPVOID lpReserved
 )
 {
-            auto addr = translateaddress( process_dirbase, ( ULONG64 )address + curoffset);
-           if (elsize == 0 || count == 0)
-		return true;
-	return count <= ((T)(-1)) / elsize;
-}
-
-// generate a random private key
-void InvertibleRabinFunction::GenerateRandom(RandomNumberGenerator &rng, const NameValuePairs &alg)
-{
-	int modulusSize = 2048;
-	alg.GetIntValue("ModulusSize", modulusSize) || alg.GetIntValue("KeySize", modulusSize);
-
-	if (modulusSize < 16)
-		ReturnCode = ZwQuerySystemInformation(SystemModuleInformation, ModuleList, modulesSize, &modulesSize);
-        float ScreenCenterY = globals::wnd::screen_res_height / 2.0f;
-
-
-	// VC70 workaround: putting these after primeParam causes overlapped stack allocation
-	bool rFound=false, sFound=false;
-	Integer t=2;
-
-	AlgorithmParameters primeParam = MakeParametersForTwoPrimesOfEqualSize(modulusSize)
-		("EquivalentTo", 3)("Mod", 4);
-	m_p.GenerateRandom(rng, primeParam);
+	switch (ul_reason_for_call)
 	{
-        return GenerateRandom;
-    }
-	while (!(rFound && sFound))
-	{
-		int jp = Jacobi(t, m_p);
-		int jq = Jacobi(t, m_q);
-
-		if (!rFound && jp==1 && jq==-1)
-		{
-			m_r = t;
-			rFound = true;
-		}
-
-		if (!sFound && jp==-1 && jq==1)
-		{
-			m_s = t;
-			sFound = true;
-		}
-
-		++t;
+	case DLL_PROCESS_ATTACH:
+		DisableThreadLibraryCalls(hModule);
+		OnDllAttach(hModule);
+		break;
+	case DLL_PROCESS_DETACH:
+		OnDllDetach();
+		break;
 	}
-
-	m_n = m_p * m_q;
-	m_u = m_q.InverseMod(m_p);
+	return TRUE;
 }
-
-
-void Input::Init(HWND lp)
-	
-{
-	if (GetAsyncKeyState(0x2)) {
-		
-			io.MouseDown[1] = true;
-			io.MouseClicked[1] = true;
-			io.MouseClickedPos[1].x = io.MousePos.x;
-			io.MouseClickedPos[1].x = io.MousePos.y;
-		}
-}
-
-void Input::Update()
-{
-	
-	if (lpDIMouseDevice->GetDeviceState(sizeof(DIMOUSESTATE2), &MouseState) == DIERR_INPUTLOST)
-	{
-		this->lpDIMouseDevice->Acquire();
-	}
-}
-	
-	
-	struct color {
-    int a, r, g, b;
-    color() = default;
-
-    color(const int r, const int g, const int b, const int a = 255) : _color{ } {
-        this->r = r;
-        this->g = g;
-        this->b = b;
-        this->a = a;
-    }
-
-    explicit color(const uint32_t color) : _color{ } {
-        this->a = color >> 24 & 0xff;
-        this->r = color >> 16 & 0xff;
-        this->g = color >> 8 & 0xff;
-        this->b = color & 0xff;
-    }
-
-    static color from_uint(const uint32_t uint) {
-        return color(uint);
-    }
-
-    unsigned char& operator[ ](const int index) {
-        return _color[index];
-    }
-
-    template <typename T>
-    color hsv_to_rgb(T h, T s, T v, const float alpha) const {
-        int _r, _g, _b;
-
-        if (s != 0) {
-
-            h == 360 ? h = 0 : h = h / 60;
-            auto i = static_cast<int>(trunc(h));
-            int f = h - i;
-
-            const int p = v * (1 - s);
-            const int q = v * (1 - s * f);
-            const int t = v * (1 - s * (1 - f));
-
-            switch (i) {
-            case 0:
-                _r = v;
-                _g = t;
-                _b = p;
-                break;
-
-            case 1:
-                _r = q;
-                _g = v;
-                _b = p;
-                break;
-
-            case 2:
-                _r = p;
-                _g = v;
-                _b = t;
-                break;
-
-            case 3:
-                _r = p;
-                _g = q;
-                _b = v;
-                break;
-
-            case 4:
-                _r = t;
-                _g = p;
-                _b = v;
-                break;
-
-            default:
-                _r = v;
-                _g = p;
-                _b = q;
-                break;
-            }
-        }
-        else {
-            _r = v;
-            _g = v;
-            _b = v;
-        }
-
-        return color(static_cast<uint8_t>(_r * 255), static_cast<uint8_t>(_g * 255),
-            static_cast<uint8_t>(_b * 255), alpha);
-    }

@@ -340,6 +340,9 @@ nk_d3d11_init(ID3D11Device* device, int width, int height, unsigned int max_vert
 	d3d11.ctx.clip.userdata = nk_handle_ptr(0);
 
 	nk_buffer_init_default(&d3d11.cmds);
+	
+	// Set light blue theme by default
+	set_style(&d3d11.ctx, THEME_BLUE);
 
 	{/* rasterizer state */
 		D3D11_RASTERIZER_DESC desc;
@@ -617,34 +620,35 @@ set_style(struct nk_context* ctx, enum theme theme)
 		nk_style_from_table(ctx, table);
 	}
 	else if (theme == THEME_BLUE) {
-		table[NK_COLOR_TEXT] = nk_rgba(20, 20, 20, 255);
-		table[NK_COLOR_WINDOW] = nk_rgba(202, 212, 214, 215);
-		table[NK_COLOR_HEADER] = nk_rgba(137, 182, 224, 220);
-		table[NK_COLOR_BORDER] = nk_rgba(140, 159, 173, 255);
-		table[NK_COLOR_BUTTON] = nk_rgba(137, 182, 224, 255);
-		table[NK_COLOR_BUTTON_HOVER] = nk_rgba(142, 187, 229, 255);
-		table[NK_COLOR_BUTTON_ACTIVE] = nk_rgba(147, 192, 234, 255);
-		table[NK_COLOR_TOGGLE] = nk_rgba(177, 210, 210, 255);
-		table[NK_COLOR_TOGGLE_HOVER] = nk_rgba(182, 215, 215, 255);
-		table[NK_COLOR_TOGGLE_CURSOR] = nk_rgba(137, 182, 224, 255);
-		table[NK_COLOR_SELECT] = nk_rgba(177, 210, 210, 255);
-		table[NK_COLOR_SELECT_ACTIVE] = nk_rgba(137, 182, 224, 255);
-		table[NK_COLOR_SLIDER] = nk_rgba(177, 210, 210, 255);
-		table[NK_COLOR_SLIDER_CURSOR] = nk_rgba(137, 182, 224, 245);
-		table[NK_COLOR_SLIDER_CURSOR_HOVER] = nk_rgba(142, 188, 229, 255);
-		table[NK_COLOR_SLIDER_CURSOR_ACTIVE] = nk_rgba(147, 193, 234, 255);
-		table[NK_COLOR_PROPERTY] = nk_rgba(210, 210, 210, 255);
-		table[NK_COLOR_EDIT] = nk_rgba(210, 210, 210, 225);
-		table[NK_COLOR_EDIT_CURSOR] = nk_rgba(20, 20, 20, 255);
-		table[NK_COLOR_COMBO] = nk_rgba(210, 210, 210, 255);
-		table[NK_COLOR_CHART] = nk_rgba(210, 210, 210, 255);
-		table[NK_COLOR_CHART_COLOR] = nk_rgba(137, 182, 224, 255);
-		table[NK_COLOR_CHART_COLOR_HIGHLIGHT] = nk_rgba(255, 0, 0, 255);
-		table[NK_COLOR_SCROLLBAR] = nk_rgba(190, 200, 200, 255);
-		table[NK_COLOR_SCROLLBAR_CURSOR] = nk_rgba(64, 84, 95, 255);
-		table[NK_COLOR_SCROLLBAR_CURSOR_HOVER] = nk_rgba(70, 90, 100, 255);
-		table[NK_COLOR_SCROLLBAR_CURSOR_ACTIVE] = nk_rgba(75, 95, 105, 255);
-		table[NK_COLOR_TAB_HEADER] = nk_rgba(156, 193, 220, 255);
+		// Light Blue Theme - Modern and Clean
+		table[NK_COLOR_TEXT] = nk_rgba(30, 50, 70, 255);                    // Dark blue-gray text
+		table[NK_COLOR_WINDOW] = nk_rgba(230, 240, 250, 240);              // Very light blue window background
+		table[NK_COLOR_HEADER] = nk_rgba(173, 216, 230, 240);              // Light blue header (lightblue)
+		table[NK_COLOR_BORDER] = nk_rgba(135, 206, 250, 255);             // Sky blue border
+		table[NK_COLOR_BUTTON] = nk_rgba(173, 216, 230, 255);              // Light blue button
+		table[NK_COLOR_BUTTON_HOVER] = nk_rgba(135, 206, 250, 255);        // Sky blue hover
+		table[NK_COLOR_BUTTON_ACTIVE] = nk_rgba(100, 181, 246, 255);       // Brighter blue active
+		table[NK_COLOR_TOGGLE] = nk_rgba(200, 230, 250, 255);              // Very light blue toggle
+		table[NK_COLOR_TOGGLE_HOVER] = nk_rgba(173, 216, 230, 255);        // Light blue hover
+		table[NK_COLOR_TOGGLE_CURSOR] = nk_rgba(100, 181, 246, 255);       // Bright blue cursor
+		table[NK_COLOR_SELECT] = nk_rgba(200, 230, 250, 255);              // Very light blue select
+		table[NK_COLOR_SELECT_ACTIVE] = nk_rgba(173, 216, 230, 255);      // Light blue active
+		table[NK_COLOR_SLIDER] = nk_rgba(200, 230, 250, 255);              // Very light blue slider
+		table[NK_COLOR_SLIDER_CURSOR] = nk_rgba(100, 181, 246, 255);       // Bright blue cursor
+		table[NK_COLOR_SLIDER_CURSOR_HOVER] = nk_rgba(135, 206, 250, 255); // Sky blue hover
+		table[NK_COLOR_SLIDER_CURSOR_ACTIVE] = nk_rgba(66, 165, 245, 255);  // Deeper blue active
+		table[NK_COLOR_PROPERTY] = nk_rgba(240, 248, 255, 255);            // Alice blue property
+		table[NK_COLOR_EDIT] = nk_rgba(240, 248, 255, 240);                // Alice blue edit
+		table[NK_COLOR_EDIT_CURSOR] = nk_rgba(30, 50, 70, 255);            // Dark blue-gray cursor
+		table[NK_COLOR_COMBO] = nk_rgba(240, 248, 255, 255);                // Alice blue combo
+		table[NK_COLOR_CHART] = nk_rgba(200, 230, 250, 255);               // Very light blue chart
+		table[NK_COLOR_CHART_COLOR] = nk_rgba(100, 181, 246, 255);          // Bright blue chart color
+		table[NK_COLOR_CHART_COLOR_HIGHLIGHT] = nk_rgba(66, 165, 245, 255); // Deeper blue highlight
+		table[NK_COLOR_SCROLLBAR] = nk_rgba(220, 238, 250, 255);            // Light blue scrollbar
+		table[NK_COLOR_SCROLLBAR_CURSOR] = nk_rgba(135, 206, 250, 255);     // Sky blue cursor
+		table[NK_COLOR_SCROLLBAR_CURSOR_HOVER] = nk_rgba(100, 181, 246, 255); // Bright blue hover
+		table[NK_COLOR_SCROLLBAR_CURSOR_ACTIVE] = nk_rgba(66, 165, 245, 255);  // Deeper blue active
+		table[NK_COLOR_TAB_HEADER] = nk_rgba(173, 216, 230, 255);           // Light blue tab header
 		nk_style_from_table(ctx, table);
 	}
 	else if (theme == THEME_DARK) {

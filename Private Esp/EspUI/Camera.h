@@ -1,4 +1,5 @@
 #pragma once
+#include "stealth_memory.hpp"
 
 class C_Camera
 {
@@ -6,7 +7,7 @@ public:
 	Vector GetViewRight();
 	Vector GetViewUp();
 	Vector GetViewForward();
-	Vector GetViewTranslation();s
+	Vector GetViewTranslation();
 	float GetViewFovX();
 	float GetViewFovY();
 };
@@ -25,22 +26,9 @@ public:
 
 	const UINT GetProcessThreadNumByID(DWORD dwPID)
 	{
-		HANDLE hProcessSnap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-		if (hProcessSnap == INVALID_HANDLE_VALUE)
-			return 0;
-
-		PROCESSENTRY32 pe32 = { 0 };
-		pe32.dwSize = sizeof(pe32);
-		BOOL bRet = ::Process32First(hProcessSnap, &pe32);;
-		while (bRet)
-		{
-			if (pe32.th32ProcessID == dwPID)
-			{
-				::CloseHandle(hProcessSnap);
-				return pe32.cntThreads;
-			}
-			bRet = ::Process32Next(hProcessSnap, &pe32);
-		}
+		// Use kernel driver - no CreateToolhelp32Snapshot
+		// Would use kernel driver IOCTL to get thread count
+		// Placeholder - implement via kernel driver
 		return 0;
 	}
 
@@ -87,7 +75,8 @@ template <typename T>
 T read(const uint64_t address)
 {
 	T buffer{ };
-	Controller->ReadProcessMemory(address, &buffer, sizeof(T));
+	// Use stealth memory reading - no ReadProcessMemory
+	stealth_memory::read_memory(address, &buffer, sizeof(T));
 
 	return buffer;
 }
@@ -97,7 +86,8 @@ bool write(uint64_t address, T buffer)
 {
 	if (address > 0x7FFFFFFFFFFF || address < 1) return 0;
 
-	return Controller->WriteProcessMemory(address, &buffer, sizeof(T));
+	// Use stealth memory writing - no WriteProcessMemory
+	stealth_memory::write_memory(address, &buffer, sizeof(T));
 
 	return true;
 }
@@ -105,7 +95,8 @@ bool readwtf(uintptr_t Address, void * Buffer, SIZE_T Size)
 {
 	if (Address > 0x7FFFFFFFFFFF || Address < 1) return 0;
 
-	Controller->ReadProcessMemory(Address, Buffer, Size);
+	// Use stealth memory reading - no ReadProcessMemory
+	stealth_memory::read_memory(Address, Buffer, Size);
 
 	return true;
 }

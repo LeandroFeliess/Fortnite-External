@@ -2,7 +2,8 @@
 #include "exported.hpp"
 #include "fnv.hpp"
 #include <tuple>
-#include <random>s
+#include <random>
+#include <cstring>
 
 namespace serializer
 {
@@ -14,7 +15,7 @@ namespace serializer
 			|| ( u >= uint8_t( 'A' ) && u <= uint8_t( 'Z' ) )
 			|| ( u >= uint8_t( 'a' ) && u <= uint8_t( 'z' ) );
 	}
-	static inline bool is_hex( char c )s
+	static inline bool is_hex( char c )
 	{
 		const auto u = uint8_t( c );
 		return ( u >= uint8_t( '0' ) && u <= uint8_t( '9' ) )
@@ -59,9 +60,12 @@ namespace serializer
 		for ( auto i = 0u; i < len; ++i )
 			if ( is_good_char( serial[ i ] ) )
 				serial[ i ] = char( distribution( engine ) );
+	}
 
+	void randomize( std::uintptr_t start, char* serial )
+	{
 		// must be 20 or less
-		size_t len;
+		size_t len = strlen( serial );
 		char buf[ 21 ];
 
 		bool is_serial_hex = true;

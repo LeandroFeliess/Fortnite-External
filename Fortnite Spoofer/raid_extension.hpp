@@ -3,7 +3,7 @@
 
 typedef enum
 {
-	RaidUnknownObject = 0xFFFFFFFF,s
+	RaidUnknownObject = 0xFFFFFFFF,
 	RaidAdapterObject = 0x0,
 	RaidUnitObject = 0x1,
 	RaidDriverObject = 0x2,

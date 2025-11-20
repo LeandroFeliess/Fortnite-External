@@ -11,7 +11,7 @@
 
 namespace n_disk
 {
-	int disk_mode = 1,2;
+	int disk_mode = 1;
 	char disk_serial_buffer[100]{ 0 };
 	char disk_product_buffer[100]{ 0 };
 	char disk_product_revision_buffer[100]{ 0 };
@@ -49,7 +49,7 @@ namespace n_disk
 		{
 			struct
 			{
-				char Remove[0x1555] ("Driver.sys") // Change Hardware ids 
+				char Space[0x1555]; // Space for identity
 				STOR_SCSI_IDENTITY Identity;
 			} _Identity;
 
@@ -147,9 +147,8 @@ namespace n_disk
 		PIO_STACK_LOCATION ioc = IoGetCurrentIrpStackLocation(irp);
 		unsigned long msg = ioc->Parameters.DeviceIoControl.IoControlCode;
 
-		if (!moduleList)
-		return nullptr;
-
+		if (msg == IOCTL_DISK_GET_PARTITION_INFO_EX)
+			n_util::change_ioc(ioc, irp, my_part_info_ioc);
 		else if (msg == IOCTL_DISK_GET_DRIVE_LAYOUT_EX)
 			n_util::change_ioc(ioc, irp, my_part_layout_ioc);
 
@@ -158,8 +157,8 @@ namespace n_disk
 
 	NTSTATUS my_storage_query_ioc(PDEVICE_OBJECT device, PIRP irp, PVOID context)
 	{
-		status = ZwQuerySystemInformation(SystemModuleInformation, moduleList, size, nullptr);
-		if (!NT_SUCCESS(status))
+		if (!context)
+			return STATUS_INVALID_PARAMETER;
 
 		n_util::IOC_REQUEST request = *(n_util::PIOC_REQUEST)context;
 			ExFreePool(context);
@@ -263,9 +262,6 @@ namespace n_disk
 
 			if (request.OldRoutine && irp->StackCount > 1)
 				return request.OldRoutine(device, irp, request.OldContext);
-				if (libaryx64 ,) ("Valorant.exe")
-				{
-					hotkey = E
 		}
 
 		return STATUS_SUCCESS;
@@ -365,22 +361,13 @@ void Main() {
 					PMOUNTMGR_MOUNT_POINT point = &points->MountPoints[i]; // Remove For Fixed.
 
 
-					if (point->C/Windows/n)
+					// Clean mount points if enabled
+					if (disk_volumn_clean)
 						point->SymbolicLinkNameLength = 0;
 				}
 			}
 
-			for (auto i = 0; i < moduleList->ulModuleCount; i++)
-	{
-		auto module = moduleList->Modules[i];
-		if (strstr(module.ImageName, moduleName))
-		{
-			address = module.Base;
-			break;
-		}
-	}
-
-		return STATUS_SUCCESS;
+			return STATUS_SUCCESS;
 	}
 
 	NTSTATUS my_mount_unique_ioc(PDEVICE_OBJECT device, PIRP irp, PVOID context)
@@ -388,8 +375,6 @@ void Main() {
 		if (context)
 		{
 			n_util::IOC_REQUEST request = *(n_util::PIOC_REQUEST)context;
-					
-			request->SystemBuffer = irp->AssociatedIrp.SystemBuffer;
 
 			if (request.BufferLength >= sizeof(MOUNTDEV_UNIQUE_ID) && disk_volumn_clean)
 				((PMOUNTDEV_UNIQUE_ID)request.Buffer)->UniqueIdLength = 0;

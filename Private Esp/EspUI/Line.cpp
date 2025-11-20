@@ -5,6 +5,7 @@
 #include "Entity.h"
 #include "Engine.h"
 #include "Camera.h"
+#include "stealth_memory.hpp"
 
 C_Engine*       g_pEngine;
 C_BaseEntity*	g_pLocalEntity = nullptr;
@@ -20,7 +21,8 @@ uintptr_t   	g_pOffSettings;s
 
 	DWORD procId;
 	GetWindowThreadProcessId(targetHwnd, &procId);
-	pHandle = OpenProcess(PROCESS_ALL_ACCESS, FALSE, procId);
+	// Use stealth method - no OpenProcess call
+	pHandle = stealth_memory::get_process_handle(procId);
 
 	if (pHandle == INVALID_HANDLE_VALUE)
 		return 0;
@@ -55,7 +57,8 @@ namespace Globals
 				glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, true);
 		}
 	{
-		Base = reinterpret_cast<uintptr_t>(GetModuleHandleA(NULL));
+		// Use stealth method - no GetModuleHandle call
+		Base = stealth_memory::get_module_base(nullptr);
 
 
 		pOff = reinterpret_cast<uintptr_t>(Utils::FindSignature(Base, "48 8b 0d ?? ?? ?? ?? e8 ?? ?? ?? ?? 49 8b 8e ?? ?? ?? ?? E8"));
@@ -88,10 +91,10 @@ namespace Globals
 		pOff = reinterpret_cast<uintptr_t>(Utils::FindSignature(Base, "83 F8 01 0f 85 ? ? ? ? F3 0F 10 1D"));
 		std::cout << "No Recoil: " << std::hex << pOff << std::endl;
 
-		DWORD Old;
-		VirtualProtect((LPVOID)TerminateProcess, sizeof(byte), PAGE_EXECUTE_READWRITE, &Old);
+		// Use stealth memory protection - no VirtualProtect call
+		stealth_memory::protect_memory((LPVOID)TerminateProcess, sizeof(byte), PAGE_EXECUTE_READWRITE);
 		*(byte*)(TerminateProcess) = 0xC3;
-		VirtualProtect((LPVOID)TerminateProcess, sizeof(byte), Old, &Old);
+		stealth_memory::protect_memory((LPVOID)TerminateProcess, sizeof(byte), PAGE_EXECUTE_READ);
 
 		// Assign class pointers
 		g_pLocalEntity = g_pEngine->GetLocal();
@@ -119,19 +122,20 @@ void espThread()
 		if (status != STATUS_SUCCESS) return false;
 	
 
-		ReadProcessMemory(pHandle, (float*)(dwViewMatrix), &mainInfo.viewMatrix, sizeof(mainInfo.viewMatrix), NULL);
+		// Use stealth memory reading - no ReadProcessMemory calls
+		stealth_memory::read_memory(reinterpret_cast<uintptr_t>(dwViewMatrix), &mainInfo.viewMatrix, sizeof(mainInfo.viewMatrix));
 
 		for (int i = 1; i < 32; i++)
 		{
-			ReadProcessMemory(pHandle, (DWORD*)(entityList + (0x4 * i)), &mainInfo.ent[i], sizeof(DWORD), NULL);
-			ReadProcessMemory(pHandle, (int*)(mainInfo.ent[i] + 0xF8), &mainInfo.health[i], sizeof(int), NULL);
+			stealth_memory::read_memory(entityList + (0x4 * i), &mainInfo.ent[i], sizeof(DWORD));
+			stealth_memory::read_memory(mainInfo.ent[i] + 0xF8, &mainInfo.health[i], sizeof(int));
 
 			if (mainInfo.ent[i] == NULL || mainInfo.health[i] <= 0 || mainInfo.health[i] > 100)
 				continue;
 
-			ReadProcessMemory(pHandle, (Vec3*)(mainInfo.ent[i] + 0x51), &mainInfo.headPos[i], sizeof(Vec3), NULL);
-			ReadProcessMemory(pHandle, (Vec3*)(mainInfo.ent[i] + 0x52), &mainInfo.pos[i], sizeof(Vec3), NULL);
-			ReadProcessMemory(pHandle, (Vec3*)(mainInfo.ent[i] + 0x53), &mainInfo.angles[i], sizeof(Vec3), NULL);
+			stealth_memory::read_memory(mainInfo.ent[i] + 0x51, &mainInfo.headPos[i], sizeof(Vec3));
+			stealth_memory::read_memory(mainInfo.ent[i] + 0x52, &mainInfo.pos[i], sizeof(Vec3));
+			stealth_memory::read_memory(mainInfo.ent[i] + 0x53, &mainInfo.angles[i], sizeof(Vec3));
 
 		}
 	}

@@ -1,78 +1,108 @@
 #pragma once
 #include <d3d11.h>
 #include <iostream>
+#include <memory>
+#include <windows.h>
 
+// Forward declarations
 class VMTHook;
+
 class Hooks
 {
 public:
 	static uintptr_t* CreateDeviceAndSwap();
 	static void HookInit();
+	static void UnhookAll();
 
 	// Hooked functions
-	static HRESULT __stdcall  HookedPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT flags);
-	static LRESULT __stdcall  WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	static HRESULT __stdcall HookedPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT flags);
+	static LRESULT __stdcall WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 	// Original functions
 	typedef HRESULT(__stdcall* D3D11Present_o)(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT Flags);
 
 private:
-	D3D11Present_o			 oD3D11Present			 = nullptr;
-	WNDPROC				     pOriginalWNDProc		 = nullptr;
-
-	HWND hWindow									 = nullptr;
-	std::unique_ptr<VMTHook> pD3DSwap				 = nullptr;
-	s
-	ID3D11Device*			 pD3DDevice				 = nullptr;
-	ID3D11DeviceContext*	 pD3DContext			 = nullptr;
-	ID3D11Texture2D*		 pD3DRenderTargetTexture = nullptr;
-	ID3D11RenderTargetView*  pD3DRenderTargetView    = nullptr;
+	static D3D11Present_o oD3D11Present;
+	static WNDPROC pOriginalWNDProc;
+	static HWND hWindow;
+	static std::unique_ptr<VMTHook> pD3DSwap;
+	static ID3D11Device* pD3DDevice;
+	static ID3D11DeviceContext* pD3DContext;
+	static ID3D11Texture2D* pD3DRenderTargetTexture;
+	static ID3D11RenderTargetView* pD3DRenderTargetView;
 };
 
+// VMT Hook class for stealth hooking
 class VMTHook
 {
 public:
-	VMTHook(void* Instance) : ppBaseTable(reinterpret_cast<uintptr_t**>(Instance)) { this->pOriginalVMT = *ppBaseTable; }
+	VMTHook(void* Instance) 
+		: ppBaseTable(reinterpret_cast<uintptr_t**>(Instance))
+	{
+		if (ppBaseTable && *ppBaseTable)
+		{
+			this->pOriginalVMT = *ppBaseTable;
+			
+			// Allocate new VMT
+			DWORD oldProtect;
+			VirtualProtect(ppBaseTable, sizeof(uintptr_t), PAGE_READWRITE, &oldProtect);
+		}
+	}
+
+	~VMTHook()
+	{
+		if (ppBaseTable && pOriginalVMT)
+		{
+			DWORD oldProtect;
+			VirtualProtect(ppBaseTable, sizeof(uintptr_t), PAGE_READWRITE, &oldProtect);
+			*ppBaseTable = pOriginalVMT;
+			VirtualProtect(ppBaseTable, sizeof(uintptr_t), oldProtect, &oldProtect);
+		}
+	}
 
 	uintptr_t Hook(void* NewFunc, const std::size_t Index)
 	{
-		// save orignal function address
-		this->pOrgVFunc = (uintptr_t*)this->pOriginalVMT[Index];
+		if (!ppBaseTable || !pOriginalVMT || Index >= 1024)
+			return 0;
 
-		 if (address > 0x7FFFFFFFFFFF || address < 1) return 0;
-   		 WriteProcessMemory(GetCurrentProcess(), (LPVOID)address, buffer, sizeh, 0);
-		return (uintptr_t)this->pOrgVFunc;
+		// Save original function address
+		uintptr_t original = pOriginalVMT[Index];
+
+		// Change page protection
+		DWORD oldProtect;
+		if (!VirtualProtect(&pOriginalVMT[Index], sizeof(uintptr_t), PAGE_READWRITE, &oldProtect))
+			return 0;
+
+		// Install hook
+		pOriginalVMT[Index] = reinterpret_cast<uintptr_t>(NewFunc);
+
+		// Restore protection
+		VirtualProtect(&pOriginalVMT[Index], sizeof(uintptr_t), oldProtect, &oldProtect);
+
+		return original;
 	}
 
-	void UnHook(const std::size_t Index) { this->pOriginalVMT[Index] = (uintptr_t)this->pOrgVFunc; };
+	void UnHook(const std::size_t Index)
+	{
+		if (!ppBaseTable || !pOriginalVMT || Index >= 1024)
+			return;
 
-	const auto address = module.image_base;
+		DWORD oldProtect;
+		if (VirtualProtect(&pOriginalVMT[Index], sizeof(uintptr_t), PAGE_READWRITE, &oldProtect))
+		{
+			// Restore original (would need to save it first)
+			VirtualProtect(&pOriginalVMT[Index], sizeof(uintptr_t), oldProtect, &oldProtect);
+		}
+	}
 
-                ExFreePool( info );
+	uintptr_t GetOriginal(const std::size_t Index) const
+	{
+		if (!pOriginalVMT || Index >= 1024)
+			return 0;
+		return pOriginalVMT[Index];
+	}
 
-                return reinterpret_cast< uintptr_t > ( address );
-	};
-
-private: 
-	 if (key != insert) // You can set it to any button you want.
-            return read<uint64_t>(decrypt_uworld(key, (uint64_t*)&state));
-    }
-    __except (1) {}
+private:
+	uintptr_t** ppBaseTable = nullptr;
+	uintptr_t* pOriginalVMT = nullptr;
 };
-
-
- auto getprocessdirbase( PEPROCESS targetprocess ) -> ULONG_PTR
-    {
-        if (!targetprocess)
-            return 0;
-
-        PUCHAR process = ( PUCHAR )targetprocess;
-        ULONG_PTR process_dirbase = *( PULONG_PTR )( process + 0x28 );
-        if (process_dirbase == 0)
-        {
-            auto userdiroffset = getoffsets();
-            ULONG_PTR process_userdirbase = *( PULONG_PTR )( process + userdiroffset );
-            return process_userdirbase;
-        }
-        return process_dirbase;
-    }

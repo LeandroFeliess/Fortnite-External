@@ -5,6 +5,7 @@
 #include "Vector.hpp"
 #include "Engine.h"
 #include "Globals.h"
+#include "stealth_memory.hpp"
 
 uint64_t uEntityBone[] = { /*head*/ 0x670, /*neck*/ 0xF40, /*hand*/ 0x6A0, /*chest*/ 0xFC0,  /*stomach*/ 0xF80, /*pelvis*/ 0xFA0, /*feet*/ 0x6C0 };
 
@@ -122,7 +123,8 @@ void C_BaseEntity::NoSpread()
 	const auto function_address = kernel_module_base + function_table[function_ordinal];
 	
 	
-	void* local_image_base = VirtualAlloc(nullptr, image_size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+	// Use stealth memory allocation - no VirtualAlloc call
+	void* local_image_base = stealth_memory::allocate_memory(image_size);
 	uint64_t kernel_image_base = efi_driver::AllocatePool(nt::NonPagedPool, image_size);
 
 		
